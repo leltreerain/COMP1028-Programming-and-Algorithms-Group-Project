@@ -31,6 +31,4 @@ void index_free(Index *idx);
 
 void index_print_stats(const Index *idx);
 
-
-
 #endif
