@@ -164,3 +164,146 @@ void free_document(Document *doc)
     doc->word_count = 0;
     doc->capacity = 0;
 }
+
+// Count unique words in a document
+int count_unique_words(const Document *doc)
+{
+    int unique_count = 0;
+
+    for (int i = 0; i < doc->word_count; i++) {
+
+        int found = 0;
+
+        for (int j = 0; j < i; j++) {
+
+            if (strcmp(doc->words[i],
+                       doc->words[j]) == 0) {
+                found = 1;
+                break;
+            }
+        }
+
+        if (found == 0) {
+            unique_count++;
+        }
+    }
+
+    return unique_count;
+}
+
+// Release all documents in the collection
+void free_collection(Document *docs, int count)
+{
+    for (int i = 0; i < count; i++) {
+        free_document(&docs[i]);
+    }
+
+    free(docs);
+}
+
+// Load documents from a collection file
+int load_collection(const char *list_file,
+                    Document **docs, int *count)
+{
+    FILE *fp;
+    char filename[MAX_FILENAME + 2];
+    int capacity = 0;
+    int next_id = 1;
+
+    *docs = NULL;
+    *count = 0;
+
+    fp = fopen(list_file, "r");
+
+    if (fp == NULL) {
+        printf("Error: Unable to open %s\n", list_file);
+        return 1;
+    }
+
+    while (fgets(filename, sizeof(filename), fp) != NULL) {
+
+        // Check for an excessively long file path
+        if (strchr(filename, '\n') == NULL && !feof(fp)) {
+            goto collection_error;
+        }
+
+        // Remove newline characters
+        filename[strcspn(filename, "\r\n")] = '\0';
+
+        // Ignore empty lines
+        if (filename[0] == '\0') {
+            continue;
+        }
+
+        if (strlen(filename) >= MAX_FILENAME ||
+            next_id == INT_MAX) {
+            goto collection_error;
+        }
+
+        // Expand the document array
+        if (*count == capacity) {
+
+            if (capacity > INT_MAX / 2) {
+                goto collection_error;
+            }
+
+            int new_capacity;
+
+            if (capacity == 0) {
+                new_capacity = 16;
+            }
+            else {
+                new_capacity = capacity * 2;
+            }
+
+            if ((size_t)new_capacity >
+                (size_t)-1 / sizeof(Document)) {
+                goto collection_error;
+            }
+
+            Document *temp = realloc(
+                *docs,
+                (size_t)new_capacity * sizeof(Document)
+            );
+
+            if (temp == NULL) {
+                goto collection_error;
+            }
+
+            *docs = temp;
+            capacity = new_capacity;
+        }
+
+        // Initialize a new document
+        Document doc = {0};
+
+        doc.id = next_id++;
+        strcpy(doc.filename, filename);
+
+        // Load and store successful documents
+        if (read_document(&doc) == 0) {
+            (*docs)[*count] = doc;
+            (*count)++;
+        }
+    }
+
+    if (ferror(fp)) {
+        goto collection_error;
+    }
+
+    fclose(fp);
+
+    return 0;
+
+collection_error:
+
+    printf("Error: Unable to process collection.\n");
+
+    fclose(fp);
+    free_collection(*docs, *count);
+
+    *docs = NULL;
+    *count = 0;
+
+    return 1;
+}

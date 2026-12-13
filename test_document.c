@@ -4,54 +4,42 @@
 
 int main(void)
 {
-    Document docs[] = {
-        {1, "documents/doc01.txt", 0, NULL, 0},
-        {2, "documents/doc02.txt", 0, NULL, 0},
-        {3, "documents/doc03.txt", 0, NULL, 0},
-        {4, "documents/empty.txt", 0, NULL, 0},
-        {5, "documents/missing.txt", 0, NULL, 0}
-    };
-
-    int total_words = 0;
-    int loaded = 0;
-    int count = sizeof(docs) / sizeof(docs[0]);
+    Document *docs = NULL;
+    int count = 0;
+    long long total_words = 0;
 
     printf("===== Document Loading =====\n");
 
+    // Load the document collection
+    if (load_collection("collection.txt",
+                        &docs, &count) != 0) {
+        return 1;
+    }
+
+    // Display document statistics
     for (int i = 0; i < count; i++) {
 
         printf("\n--------------------\n");
 
-        if (read_document(&docs[i]) == 0) {
+        printf("Document ID: %d\n", docs[i].id);
 
-            loaded++;
-            total_words += docs[i].word_count;
+        printf("File name: %s\n", docs[i].filename);
 
-            printf("Document ID: %d\n", docs[i].id);
-            printf("File name: %s\n", docs[i].filename);
-            printf("Tokens:\n");
+        printf("Total words: %d\n",
+               docs[i].word_count);
 
-            for (int j = 0; j < docs[i].word_count; j++) {
-                printf("%s\n", docs[i].words[j]);
-            }
+        printf("Unique words: %d\n",
+               count_unique_words(&docs[i]));
 
-            if (docs[i].word_count == 0) {
-                printf("No searchable words found.\n");
-            }
-
-            printf("Total words: %d\n",
-                   docs[i].word_count);
-        }
+        total_words += docs[i].word_count;
     }
 
     printf("\n===== Collection Statistics =====\n");
-    printf("Documents loaded: %d\n", loaded);
-    printf("Total words: %d\n", total_words);
+    printf("Documents loaded: %d\n", count);
+    printf("Total words: %lld\n", total_words);
 
-    // Release all document memory
-    for (int i = 0; i < count; i++) {
-        free_document(&docs[i]);
-    }
+    // Release all allocated memory
+    free_collection(docs, count);
 
     return 0;
 }
