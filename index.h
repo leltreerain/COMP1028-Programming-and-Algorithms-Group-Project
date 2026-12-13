@@ -1,3 +1,7 @@
+/**
+ *  index.h is basically the 'menu' for our inverted index
+ * the header file
+ */
 #ifndef INDEX_H
 #define INDEX_H
 
