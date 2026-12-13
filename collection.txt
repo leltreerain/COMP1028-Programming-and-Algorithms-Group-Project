@@ -1,0 +1,5 @@
+documents/doc01.txt
+documents/doc02.txt
+documents/doc03.txt
+documents/empty.txt
+documents/missing.txt
