@@ -5,6 +5,8 @@
 #ifndef INDEX_H
 #define INDEX_H
 
+#include "document.h"
+
 typedef struct Posting {
     int docID;
     int freq;
@@ -34,5 +36,13 @@ TermNode *index_lookup(const Index *idx, const char *term);
 void index_free(Index *idx);
 
 void index_print_stats(const Index *idx);
+
+#define Index_File_Vers 1
+#define Max_Saved 250
+
+int index_save(const char *filename, const Document *docs, int doc_count, const Index *idx);
+
+int index_load(const char *filename, Document **docs, int *doc_count, Index *idx);
+
 
 #endif
