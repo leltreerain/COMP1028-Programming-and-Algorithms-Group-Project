@@ -154,12 +154,21 @@ error:
 // Release dynamically allocated memory
 void free_document(Document *doc)
 {
-    for (int i = 0; i < doc->word_count; i++) {
-        free(doc->words[i]);
+    // Check for a NULL document pointer
+    if (doc == NULL) {
+        return;
     }
 
-    free(doc->words);
+    // Release words only if the array exists
+    if (doc->words != NULL) {
+        for (int i = 0; i < doc->word_count; i++) {
+            free(doc->words[i]);
+        }
 
+        free(doc->words);
+    }
+
+    // Reset document fields
     doc->words = NULL;
     doc->word_count = 0;
     doc->capacity = 0;
@@ -280,11 +289,20 @@ int load_collection(const char *list_file,
         doc.id = next_id++;
         strcpy(doc.filename, filename);
 
+
         // Load and store successful documents
         if (read_document(&doc) == 0) {
+
+            // Report documents without searchable words
+            if (doc.word_count == 0) {
+                printf("Warning: No searchable words in %s\n",
+                       doc.filename);
+            }
+
             (*docs)[*count] = doc;
             (*count)++;
         }
+
     }
 
     if (ferror(fp)) {
