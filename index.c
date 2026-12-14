@@ -1,14 +1,33 @@
+/**
+ * index.c (the inverted index)
+ * 
+ * builds, searches, frees, saves and loads the inverted index described in index.h
+ * 
+ * every word is a termnode in one linked list and each termnode has its own
+ * linked list of postings (one per document the word appears in)
+ * 
+ */
+
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
 #include "index.h"
 
+/**
+ * sets the index to empty, it doed not free anything, so only call it on a new index
+ * or one that has been freed
+ */
 void index_init(Index *idx) {
     idx->head = NULL;
     idx->term_count = 0;
     idx->posting_count = 0;
 }
 
+/**
+ * the walker: walks the term list from the head and compares each word with strcmp
+ * returns the matching termnode or null if the word is not in the index
+ * this is a linear search, O(w), where w is the no. of unique words
+ */
 TermNode *index_lookup(const Index *idx, const char *term) {
     for (TermNode *t = idx->head; t != NULL; t = t->next) {
         if (strcmp(t->term, term) == 0) {
@@ -18,6 +37,10 @@ TermNode *index_lookup(const Index *idx, const char *term) {
     return NULL;
 }
 
+/**
+ * adds a new posting for docID
+ * we use the tail pointer so we dont have to walk the whole list to find the end
+ */
 static int append_posting(Index *idx, TermNode *t, int docID) {
     Posting *p = malloc(sizeof(Posting));
     if (p == NULL) {
@@ -28,9 +51,9 @@ static int append_posting(Index *idx, TermNode *t, int docID) {
     p->next = NULL;
 
     if (t->tail == NULL) {
-        t->postings = p;
+        t->postings = p; // list was empty so p is the first posting
     } else {
-        t->tail->next = p;
+        t->tail->next = p; // else link after the current last posting
     }
     t->tail = p;
     t->docFreq++;
@@ -38,42 +61,58 @@ static int append_posting(Index *idx, TermNode *t, int docID) {
     return 1;
 }
 
+/**
+ * records one occurence of term in document docID, there are 3 cases:
+ * 1. the word is new -> make a new termnode and give it one posting, put it at the head.
+ * 2. the word exists and the last posting is the same document -> just freq++
+ * 3. the word exists but this is a new document -> add a new posting at the end.
+ */
 int index_add_term(Index *idx, const char *term, int docID) {
     TermNode *t = index_lookup(idx, term);
 
     if (t == NULL) {
+        // case 1: new word
         t = malloc(sizeof(TermNode));
         if (t == NULL) {
             return 0;
         }
-        t->term = malloc(strlen(term) + 1);
+        t->term = malloc(strlen(term) + 1); // +1 for the '\0' at the end
         if (t->term == NULL) {
             free(t);
             return 0;
         }
-        strcpy(t->term, term);
+        strcpy(t->term, term); // own copy, so the index doesnt depend on the document's memory
         t->docFreq = 0;
         t->postings = NULL;
         t->tail = NULL;
 
         if(!append_posting(idx, t, docID)) {
+            // undo the node we just made so nothing leaks
             free(t->term);
             free(t);
             return 0;
         }
+        // insert at the head, O(1) 
         t->next = idx->head;
         idx->head = t;
         idx->term_count++;
         return 1;
     }
 
+    // case 2: same doc as last time, just count it again
     if (t->term != NULL && t->tail->docID == docID) {
         t->tail->freq++;
         return 1;
     }
+    // case 3:  word seen before, but in a diff document
     return append_posting(idx, t, docID);
 }
 
+/**
+ * frees everything the index owns: every posting, every term, string and every
+ * termnode, but we save the pointer before freeing cus after free() we are not allowed to
+ * read t->next or p->next, the index is reset to empty at the end so it can be reused safely
+ */
 void index_free(Index *idx) {
     TermNode *t = idx->head;
     while (t != NULL) {
@@ -91,6 +130,7 @@ void index_free(Index *idx) {
     index_init(idx);
 }
 
+// prints the counters kept in the index struct
 void index_print_stats(const Index *idx) {
     printf("Unique terms: %d\n", idx->term_count);
     printf("Posting entries: %d\n", idx->posting_count);
@@ -114,7 +154,7 @@ int index_save(const char *filename, const Document *docs, int doc_count, const 
         printf("error: unable to create %s\n", filename);
         return 1;
     }
-    fprintf(fp, "DSIR_INDEX %d\n", Index_File_Vers);
+    fprintf(fp, "DSIR_INDEX %d\n", Index_File_Vers); // header so load can check its our file
 
     fprintf(fp, "DOCS %d\n", doc_count);
     for (int i = 0; i < doc_count; i++) {
@@ -122,6 +162,7 @@ int index_save(const char *filename, const Document *docs, int doc_count, const 
         fprintf(fp, "%d %d %s\n", doc->id, doc->word_count, doc->filename);
     }
 
+    // check every term first
     for (TermNode *node = idx->head; node != NULL; node = node->next){
         if (strlen(node->term) > Max_Saved) {
             printf("error: a term is longer than %d leters, cannot save \n", Max_Saved);
@@ -139,6 +180,7 @@ int index_save(const char *filename, const Document *docs, int doc_count, const 
     }
     fprintf(fp, "END\n");
 
+    // ferror catches failed fprintf and fclose can also fail
     int write_err = ferror(fp);
     if (fclose(fp) != 0) {
         write_err = 1;
@@ -155,7 +197,6 @@ int index_save(const char *filename, const Document *docs, int doc_count, const 
   * and word_count are stored and words stays NULL and finally returns 0
   * on success and on failed *docs may hold a partial array
   */
-
 static int load_documents(FILE *fp, Document **docs, int *doc_count) {
     int count;
     char line[MAX_FILENAME + 64];
@@ -166,6 +207,7 @@ static int load_documents(FILE *fp, Document **docs, int *doc_count) {
         return 1;
     }
 
+    // calloc zeroes the array, so words = null for every doc
     *docs = calloc((size_t)count + 1, sizeof(Document));
     if (*docs == NULL) {
         return 1;
@@ -198,6 +240,10 @@ static int load_documents(FILE *fp, Document **docs, int *doc_count) {
     return 0;
   }
 
+/**
+ * reads the terms part and rebuilds the termnode and posting lists directly and in the same
+ * order they were saved using last_term and the tail pointer
+ */
 static int load_terms(FILE *fp, Index *idx, int largest_id) {
     int term_count;
     char term[Max_Saved + 1];
@@ -260,12 +306,17 @@ static int load_terms(FILE *fp, Index *idx, int largest_id) {
             idx->posting_count++;
         }
     } 
+    // the file must finish with END otherwise it was cutoff or edited
     if (fscanf(fp, " %250s",  term) != 1 || strcmp(term, "END") != 0) {
         return 1;
     }   
     return 0;
 }
 
+/**
+ * opens filename, checks the header and then loads the documents and the terms
+ * returns 0 on success or any error it prints a message and frees everything
+ */
 int index_load(const char *filename, Document **docs, int *doc_count, Index *idx) {
     int vers;
     FILE *fp = fopen(filename, "r");
@@ -278,6 +329,7 @@ int index_load(const char *filename, Document **docs, int *doc_count, Index *idx
         return 1;
     }
 
+    // checks the header first so we dont try to read some random file as an index
     if (fscanf(fp, "DSIR_INDEX %d", &vers) != 1 || vers != Index_File_Vers) {
         printf("Error: %s is not an index file saved by this program.\n", filename);
         fclose(fp);
@@ -286,12 +338,15 @@ int index_load(const char *filename, Document **docs, int *doc_count, Index *idx
 
     int okay = (load_documents(fp, docs, doc_count) == 0);
     if (okay) {
+
+        // ids are in increasing order, so the last doc has the largest id
         int largest = (*doc_count > 0) ? (*docs)[*doc_count - 1].id : 0;
         okay = (load_terms(fp, idx, largest) == 0); 
     }
     if (!okay) {
+        // clean up the partial load, so nothing leaks
         printf("err: %s damaged or incomplete \n", filename);
-        free(*docs);
+        free(*docs); // words is null for loaded docs, so one free is enough
         *docs = NULL;
         *doc_count = 0;
         index_free(idx);
