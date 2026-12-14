@@ -94,7 +94,7 @@ static void write_stats(FILE *out, const SearchEngine *engine) {
         fprintf(out, "index time: %.3f s\n", engine->build_seconds);
     }
 
-    fprintf(out, "\n    Per-Doc Stats      ");
+    fprintf(out, "\n    Per-Doc Stats      \n");
     fprintf(out, "%-6s %-8s %-8s %s\n", "id", "words", "unique", "file");
 
     for (int i = 0; i < engine->doc_count; i++) {
@@ -129,6 +129,7 @@ static int load_docs(SearchEngine *engine) {
     if (read_line("List file (e.g. bbcsport_collection.txt): ", list_file, INPUT_SIZE) != 0) {
         return -1;
     }
+    
 
     clear_index(engine);
     free_docs(engine);
