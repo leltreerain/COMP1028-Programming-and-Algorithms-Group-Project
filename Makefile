@@ -5,7 +5,7 @@ CC = gcc
 # compiler and flags
 
 CFLAGS = -std=c11 -Wall -Wextra -g
-SRC_DIR ?= . 
+SRC_DIR ?= .
 # -I tells the gcc which folders to look in for the .h files
 
 CPPFLAGS = -I. -I$(SRC_DIR)
