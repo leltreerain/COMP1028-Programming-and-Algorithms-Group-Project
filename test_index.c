@@ -1,6 +1,25 @@
+/**
+ * test_index.c is basically a unit test for the inverted index
+ * 
+ * builds a tiny index by hand so the result can be worked out and 
+ * compared with what the program prints
+ * it does not test index_save and index_load
+ * 
+ * expected output:
+ * energy (docFreq 2):  Doc 1|1 Doc 2|3
+ * renewable (docFreq 2):  Doc 1|1 Doc 2|1
+ * the term quantumbanana was not found in the index
+ * Unique terms: 2
+ * Posting entries: 4
+ */
+
 #include <stdio.h>
 #include "index.h"
 
+/**
+ * looks up term and prints its docFreq and every posting as "Doc docid|freq"
+ * or not found message if index_lookup returns null
+ */
 static void print_term(const Index *idx, const char *term) {
     TermNode *t = index_lookup(idx, term);
     if (t == NULL) {
