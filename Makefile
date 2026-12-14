@@ -5,7 +5,7 @@ CPPFLAGS = -I. -I$(SRC_DIR)
 
 CORPUS ?= $(SRC_DIR)/bbcsport
 
-OBJS = main.o index_file.o document.o index.o search.o
+OBJS = main.o: main.c document.o index.o search.o
 
 .PHONY: default all tests clean bbcsport_collection.txt
 
