@@ -1,6 +1,6 @@
 CC = gcc
 CFLAGS = -std=c11 -Wall -Wextra -g
-SRC_DIR ?= ..
+SRC_DIR ?= .
 CPPFLAGS = -I. -I$(SRC_DIR)
 
 CORPUS ?= $(SRC_DIR)/bbcsport
