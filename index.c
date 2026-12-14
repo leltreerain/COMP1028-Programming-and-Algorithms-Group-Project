@@ -162,7 +162,9 @@ static int load_documents(FILE *fp, Document **docs, int *doc_count) {
     if (fscanf(fp, " DOCS %d", &count) != 1 || count < 0) {
         return 1;
     }
-    fgets(line, sizeof(line), fp);
+    if (fgets(line, sizeof(line), fp) == NULL) {
+        return 1;
+    }
 
     *docs = calloc((size_t)count + 1, sizeof(Document));
     if (*docs == NULL) {
@@ -175,7 +177,7 @@ static int load_documents(FILE *fp, Document **docs, int *doc_count) {
         if (fgets(line, sizeof(line), fp) == NULL) {
             return 1;
         }
-        
+
         line[strcspn(line, "\r\n")] = '\0'; //removing the new line
 
         if (sscanf(line, "%d %d %n", &doc_id, &word_count, &name_start) != 2
